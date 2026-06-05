@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "booking": {
+      "title": "Booking",
+      "description": "Mini soccer field booking document",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "fieldId": { "type": "string" },
+        "fieldName": { "type": "string" },
+        "date": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "price": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "paid", "cancelled"] },
+        "paymentMethod": { "type": "string" },
+        "paymentProofUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "email", "fieldId", "fieldName", "date", "timeSlot", "price", "status"]
+    },
+    "field": {
+      "title": "Field",
+      "description": "Mini soccer field information",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "priceDay": { "type": "number" },
+        "priceNight": { "type": "number" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["id", "name", "type", "priceDay", "priceNight", "description"]
+    }
+  },
+  "firestore": {
+    "bookings/{bookingId}": {
+      "schema": "booking",
+      "description": "Collection of all field bookings"
+    },
+    "fields/{fieldId}": {
+      "schema": "field",
+      "description": "Collection of available fields"
+    }
+  }
+}

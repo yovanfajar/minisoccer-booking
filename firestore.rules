@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "yovanfajar27@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidBooking(data) {
+      return data.keys().size() <= 20 &&
+             (!data.keys().hasAny(['id']) || (data.id is string && data.id.size() <= 128)) &&
+             (!data.keys().hasAny(['name']) || (data.name is string && data.name.size() > 0 && data.name.size() <= 100)) &&
+             (!data.keys().hasAny(['phone']) || (data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20)) &&
+             (!data.keys().hasAny(['email']) || (data.email is string && data.email.size() <= 100)) &&
+             (!data.keys().hasAny(['fieldId']) || (data.fieldId is string && data.fieldId.size() <= 50)) &&
+             (!data.keys().hasAny(['fieldName']) || (data.fieldName is string && data.fieldName.size() <= 100)) &&
+             (!data.keys().hasAny(['date']) || (data.date is string && data.date.size() == 10)) &&
+             (!data.keys().hasAny(['timeSlot']) || (data.timeSlot is string && data.timeSlot.size() <= 30)) &&
+             (!data.keys().hasAny(['price']) || (data.price is number && data.price >= 0)) &&
+             (!data.keys().hasAny(['status']) || (data.status is string && (data.status == 'pending' || data.status == 'paid' || data.status == 'cancelled')));
+    }
+
+    match /bookings/{bookingId} {
+      allow create: if isValidId(bookingId) && 
+                    incoming().keys().hasAll(['id', 'name', 'phone', 'email', 'fieldId', 'fieldName', 'date', 'timeSlot', 'price', 'status']) &&
+                    isValidBooking(incoming()) && (
+        (!incoming().keys().hasAny(['createdAt']) || incoming().createdAt == request.time) &&
+        (!incoming().keys().hasAny(['updatedAt']) || incoming().updatedAt == request.time)
+      );
+
+      allow get: if true;
+
+      allow list: if true;
+
+      allow update: if isValidBooking(incoming()) && (
+        isAdmin() ||
+        (
+          existing().status == 'pending' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['paymentProofUrl', 'updatedAt'])
+        ) ||
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          (incoming().status == "cancelled" || incoming().status == "paid" || incoming().status == "pending")
+        )
+      );
+
+      allow delete: if true;
+    }
+
+    match /fields/{fieldId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /settings/{settingsId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /admins/{adminId} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}

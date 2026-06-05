@@ -1,0 +1,6 @@
+{
+  "name": "Arena Mini Soccer",
+  "description": "Sistem booking lapangan mini soccer online dengan konfirmasi WhatsApp, dashboard admin, simulasi pembayaran online, dan sistem notifikasi konfirmasi otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
